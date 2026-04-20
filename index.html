@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>WWE Fight Game</title>
+  <style>
+    body { margin:0; background:#111; color:white; text-align:center; overflow:hidden; }
+    canvas { display:block; margin:auto; background:#222; }
+    #shop { background:#333; padding:10px; }
+    button { margin:5px; padding:8px; }
+  </style>
+</head>
+<body>
+
+<h2>🔥 WWE FIGHT GAME 🔥</h2>
+
+<div id="shop">
+  🛒 Coins: <span id="coinText">500</span><br>
+  <button onclick="buySkin()">🥷 Buy Skin (100)</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let gravity = 0.8;
+
+// 💰 STARTING COINS (500 FIX)
+let coins = Number(localStorage.getItem("coins")) || 500;
+localStorage.setItem("coins", coins);
+
+function updateCoins(){
+  document.getElementById("coinText").innerText = coins;
+}
+
+// Players
+let p1 = {x:100,y:300,w:60,h:80,vx:0,vy:0,health:100};
+let p2 = {x:500,y:300,w:60,h:80,vx:0,vy:0,health:100};
+
+let keys = {};
+document.addEventListener("keydown", e=>keys[e.key]=true);
+document.addEventListener("keyup", e=>keys[e.key]=false);
+
+// Buy system
+function buySkin(){
+  if(coins >= 100){
+    coins -= 100;
+    localStorage.setItem("coins",coins);
+    alert("Skin Purchased!");
+  } else {
+    alert("Not enough coins!");
+  }
+}
+
+// Hit detect
+function hit(a,b){
+  return a.x < b.x+b.w &&
+         a.x+a.w > b.x &&
+         a.y < b.y+b.h &&
+         a.y+a.h > b.y;
+}
+
+// Attack
+function attack(a,b){
+  if(hit(a,b)){
+    b.health -= 5;
+  }
+}
+
+// Game loop
+function update(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle="gray";
+  ctx.fillRect(0,canvas.height-20,canvas.width,20);
+
+  // P1 controls
+  if(keys["a"]) p1.x -= 5;
+  if(keys["d"]) p1.x += 5;
+  if(keys["w"] && p1.y>=canvas.height-100) p1.vy=-15;
+  if(keys["s"]) attack(p1,p2);
+
+  // P2 controls
+  if(keys["ArrowLeft"]) p2.x -= 5;
+  if(keys["ArrowRight"]) p2.x += 5;
+  if(keys["ArrowUp"] && p2.y>=canvas.height-100) p2.vy=-15;
+  if(keys["ArrowDown"]) attack(p2,p1);
+
+  // gravity
+  [p1,p2].forEach(p=>{
+    p.y += p.vy;
+    p.vy += gravity;
+
+    if(p.y > canvas.height-100){
+      p.y = canvas.height-100;
+      p.vy = 0;
+    }
+  });
+
+  // draw players
+  ctx.fillStyle="red";
+  ctx.fillRect(p1.x,p1.y,p1.w,p1.h);
+
+  ctx.fillStyle="blue";
+  ctx.fillRect(p2.x,p2.y,p2.w,p2.h);
+
+  // UI
+  ctx.fillStyle="white";
+  ctx.fillText("P1 HP: "+p1.health,20,20);
+  ctx.fillText("P2 HP: "+p2.health,20,40);
+
+  updateCoins();
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
